@@ -34,9 +34,9 @@ public class Superstructure {
 
     public final EventLoop stateEventLoop = new EventLoop();
     private State m_state = State.IDLE;
-
+    //The bot is not moving and nothing is happening. This is the default state of the bot.
     private final Trigger trg_isSimulation = new Trigger(Robot::isSimulation);
-
+    //While the bot is shooting or intaking.
     /* requests */
     /* reqs: auton */
     private boolean m_autonEleToHPReq = false;
@@ -45,7 +45,7 @@ public class Superstructure {
     private boolean m_autonEleToL3Req = false;
     private boolean m_autonEleToL4Req = false;
     private boolean m_autonScoreReq = false;
-
+    //This is the arm moving to each level.
     private boolean m_simIntook = false;
     private boolean m_simScored = false;
 
@@ -57,6 +57,7 @@ public class Superstructure {
     private final Trigger trg_autonL3Req = new Trigger(() -> m_autonEleToL3Req); 
     private final Trigger trg_autonL4Req = new Trigger(() -> m_autonEleToL4Req); 
     private final Trigger trg_autonScoreReq = new Trigger(() -> m_autonScoreReq);
+    //It is a boolean that is in a loop checking every couple of seconds.
     /* teleopTrgs */
     private final Trigger trg_teleopEleToHPReq;
     private final Trigger trg_teleopL1Req; 
@@ -66,6 +67,7 @@ public class Superstructure {
     private final Trigger trg_teleopScoreReq;
     private final Trigger trg_algaeRemovalL2Req;
     private final Trigger trg_algaeRemovalL3Req;
+    //This updtaes every 20 second and checks if the button is pressed or not.
 
     /* teleopTrgs: overrides */
     private final Trigger trg_inOverride;
@@ -76,7 +78,7 @@ public class Superstructure {
    private final Trigger transTrg_eleNearSetpt; // used for any ele mvmt state
     private final Trigger transTrg_topSensor;
     private final Trigger transTrg_botSensor;
-
+    //
     /* states */
     public final Trigger stateTrg_idle = new Trigger(stateEventLoop, () -> m_state == State.IDLE);
     public final Trigger stateTrg_eleToHP = new Trigger(stateEventLoop, () -> m_state == State.ELE_TO_HP);
@@ -90,6 +92,7 @@ public class Superstructure {
     public final Trigger stateTrg_scoreReady = new Trigger(stateEventLoop, () -> m_state == State.SCORE_READY);
     public final Trigger stateTrg_scoring = new Trigger(stateEventLoop, () -> m_state == State.SCORING);
     public final Trigger stateTrg_scored = new Trigger(stateEventLoop, () -> m_state == State.SCORED);
+    //This is what the bot is in when intaking.
 
     public final Trigger stateTrg_algaeRemovalL2 = new Trigger(stateEventLoop, () -> m_state == State.ALGAE_FINGER_L2);
     public final Trigger stateTrg_algaeRemovalL3 = new Trigger(stateEventLoop, () -> m_state == State.ALGAE_FINGER_L3);
@@ -98,17 +101,17 @@ public class Superstructure {
     public final Trigger stateTrg_climbReady = new Trigger(stateEventLoop, () -> m_state == State.CLIMB_READY);
     public final Trigger stateTrg_climbing = new Trigger(stateEventLoop, () -> m_state == State.CLIMBING);
     public final Trigger stateTrg_climbed = new Trigger(stateEventLoop, () -> m_state == State.CLIMBED);
-
+    //This is when the robot is climbing.
     /* sm odds & ends */
     private final DoubleConsumer m_driverRumbler;
     private final Trigger trg_hasCoral;
-
+    //shakes the controller, but I don't think the m_driverRumbler is used.
     /* loggin' */
     private DoubleLogger log_stateIdx = WaltLogger.logDouble(kLogTab, "state idx");
     private StringLogger log_stateName = WaltLogger.logString(kLogTab, "state name");
     
     /* logs: state trans */
-    private BooleanLogger log_autonToHPReq = WaltLogger.logBoolean(kLogTab, "AUTON to HP req");
+    private BooleanLogger log_autonToHPReq = WaltLogger.logBoolean(kLogTab, "AUTON to HP req"); 
     private BooleanLogger log_autonScoreReq = WaltLogger.logBoolean(kLogTab, "AUTON score req");
 
     private BooleanLogger log_teleopToHPReq = WaltLogger.logBoolean(kLogTab, "TELEOP to HP req");
@@ -123,6 +126,7 @@ public class Superstructure {
     private BooleanLogger log_eleToL4Req = WaltLogger.logBoolean(kLogTab, "ele to lvl 4 req");
     private BooleanLogger log_algaeRemovalButton = WaltLogger.logBoolean(kLogTab, "algae removal button");
     private BooleanLogger log_scoringReq = WaltLogger.logBoolean(kLogTab, "score req");
+    //This is checking if there is coral in the intake.
 
     private BooleanLogger log_hasCoral = WaltLogger.logBoolean(kLogTab, "has coral");
     /* sim stuff */
@@ -290,6 +294,7 @@ public class Superstructure {
                     Commands.runOnce(() -> m_simScored = false)
                 ));
     }
+    //It is where every 1/2 a second it checks whether the bot scored.
 
     private void configureStateActions() {
         stateTrg_idle
@@ -298,8 +303,8 @@ public class Superstructure {
         stateTrg_eleToHP
             .onTrue(
                 Commands.parallel(
-                    m_ele.toHeightCoral(() -> HP),
-                    Commands.runOnce(() -> m_autonEleToHPReq = false)
+                    m_ele.toHeightCoral(() -> HP), // It is moving the elevator to heiht.
+                    Commands.runOnce(() -> m_autonEleToHPReq = false) 
                 )
             );
 
@@ -316,13 +321,13 @@ public class Superstructure {
         stateTrg_slowIntake
             .onTrue(
                 Commands.sequence(
-                    Commands.deadline(Commands.waitUntil(m_coral.trg_botBeamBreak),
+                    Commands.deadline(Commands.waitUntil(m_coral.trg_botBeamBreak), 
                         Commands.repeatingSequence(
                             m_coral.slowIntake(),
                             Commands.waitSeconds(1),
                             m_coral.slowIntakeReversal(),
                             Commands.waitSeconds(0.05)
-                        )
+                )//Wait 1 second, then reverse the intake for 0.05, then repeat.
                     )
                 ).alongWith(takeCam1Snapshots())
             );
@@ -334,7 +339,7 @@ public class Superstructure {
             .onTrue(
                 Commands.parallel(
                     m_ele.toHeightCoral(() -> L1),
-                    Commands.runOnce(() -> m_autonEleToL1Req = false)
+                    Commands.runOnce(() -> m_autonEleToL1Req = false) // It is setting it to false so it doesn't keep repeating.
                 )
             );
 
@@ -342,7 +347,7 @@ public class Superstructure {
             .onTrue(
                 Commands.parallel(
                     m_ele.toHeightCoral(() -> L2), 
-                    Commands.runOnce(() -> m_autonEleToL2Req = false)
+                    Commands.runOnce(() -> m_autonEleToL2Req = false)// It is setting it to false so it doesn't keep repeating.
                 )
             );
 
@@ -350,7 +355,7 @@ public class Superstructure {
             .onTrue(
                 Commands.parallel(
                     m_ele.toHeightCoral(() -> L3),
-                    Commands.runOnce(() -> m_autonEleToL3Req = false)
+                    Commands.runOnce(() -> m_autonEleToL3Req = false)// It is setting it to false so it doesn't keep repeating.
                 )
             );
 
@@ -358,7 +363,7 @@ public class Superstructure {
             .onTrue(
                 Commands.parallel(
                     m_ele.toHeightCoral(() -> L4),
-                    Commands.runOnce(() -> m_autonEleToL4Req = false)
+                    Commands.runOnce(() -> m_autonEleToL4Req = false)// It is setting it to false so it doesn't keep repeating.
                 )
             );
 
@@ -372,7 +377,7 @@ public class Superstructure {
             .onTrue(
                 Commands.sequence(
                     m_coral.score(),
-                    Commands.waitUntil(m_coral.trg_botBeamBreak.negate()),
+                    Commands.waitUntil(m_coral.trg_botBeamBreak.negate()),// Waits till the bot is not intaking.
                     m_coral.stopCoralMotorCmd(),
                     Commands.print("in scoring the state")
                 ).alongWith(takeCam1Snapshots())
@@ -391,7 +396,7 @@ public class Superstructure {
         stateTrg_algaeRemovalL2
             .onTrue(
                 Commands.parallel(
-                    m_ele.toHeightAlgae(() -> AlgaeHeight.L2),
+                    m_ele.toHeightAlgae(() -> AlgaeHeight.L2), // It is moving the elevator to the L2 height.
                     algaeRemoval()
                 )
             );
@@ -399,7 +404,7 @@ public class Superstructure {
         stateTrg_algaeRemovalL3
             .onTrue(
                 Commands.parallel(
-                    m_ele.toHeightAlgae(() -> AlgaeHeight.L3),
+                    m_ele.toHeightAlgae(() -> AlgaeHeight.L3),// It is moving the elevator to the L3 height.
                     algaeRemoval()
                 )
             );
@@ -429,38 +434,38 @@ public class Superstructure {
             log_stateName.accept(m_state.name);
             if (newState == State.SCORED) {
                 coralScored++;
-                log_coralScored.accept(coralScored);
+                log_coralScored.accept(coralScored); // keeps track of how many corals have been scored.
             }
         });
     }
 
     public Command forceIdle() {
-        return (changeStateCmd(State.IDLE));
+        return (changeStateCmd(State.IDLE)); //Keeps the bot in idle.
     }
 
     public Command forcetoHP() {
-        return (changeStateCmd(State.ELE_TO_HP));
+        return (changeStateCmd(State.ELE_TO_HP)); //Keeps the bot in the intake state.
     }
     public Command forceStateToIntake() {
-        return (changeStateCmd(State.INTAKING));
+        return (changeStateCmd(State.INTAKING)); //Keeps the bot in the intake state.
     }
    public Command forceShoot() {
-        return m_coral.score();
+        return m_coral.score(); //The bot is in scoring state.
     }
     public Command changeStateToScored() {
-        return (changeStateCmd(State.SCORED));
+        return (changeStateCmd(State.SCORED)); //The is in scored state.
     }
     public Command forceL1() {
-        return (changeStateCmd(State.ELE_TO_L1));
+        return (changeStateCmd(State.ELE_TO_L1)); //The bot is moving the elevator to level 1.
     }
     public Command forceL2() {
-        return (changeStateCmd(State.ELE_TO_L2));
+        return (changeStateCmd(State.ELE_TO_L2)); //The bot is moving the elevator to level 2.
     }
     public Command forceL3() {
-        return (changeStateCmd(State.ELE_TO_L3));
+        return (changeStateCmd(State.ELE_TO_L3)); //The bot is moving the elevator to level 3.
     }
     public Command forceL4() {
-        return (changeStateCmd(State.ELE_TO_L4));
+        return (changeStateCmd(State.ELE_TO_L4)); //The bot is moving the elevator to level 4.
     }
 
     /* methods that Actually Do Things */
@@ -469,7 +474,7 @@ public class Superstructure {
             m_coral.stopCoralMotorCmd(),
             Commands.print("in reset everything"),
             m_ele.toHeightCoral(() -> HOME),
-            driverRumble(0, kRumbleTimeoutSecs)
+            driverRumble(0, kRumbleTimeoutSecs) // stops the rumble
         );
     }
 
@@ -481,10 +486,10 @@ public class Superstructure {
         return Commands.startEnd(
             () -> {
                 m_finger.fingerOut();
-                m_coral.runWheelsAlgaeRemoval();
+                m_coral.runWheelsAlgaeRemoval(); //It is removing algae.
             }, () -> {
                 m_finger.fingerIn();
-                m_coral.stopCoralMotor();
+                m_coral.stopCoralMotor(); //It is stopping the intake motr.
             }
         );
     }
@@ -499,58 +504,58 @@ public class Superstructure {
 
     /* to be used in auton */
     public Command autonEleToHPReq() {
-        return Commands.runOnce(() -> m_autonEleToHPReq = true);
+        return Commands.runOnce(() -> m_autonEleToHPReq = true); //It is going from elevator to the intake height in auton.
     }
 
     public Command autonEleToL1Req() {
-        return Commands.runOnce(() -> m_autonEleToL1Req = true);
+        return Commands.runOnce(() -> m_autonEleToL1Req = true); //It is going from elevator to level 1 in auton.
     }
 
     public Command autonEleToL2Req() {
-        return Commands.runOnce(() -> m_autonEleToL2Req = true);
+        return Commands.runOnce(() -> m_autonEleToL2Req = true); //It is going from elevator to level 2 in auton.
     }
 
     public Command autonEleToL3Req() {
-        return Commands.runOnce(() -> m_autonEleToL3Req = true);
+        return Commands.runOnce(() -> m_autonEleToL3Req = true); //It is going from elevator to level 3 in auton.
     }
 
     public Command autonEleToL4Req() {
-        return Commands.runOnce(() -> m_autonEleToL4Req = true);
+        return Commands.runOnce(() -> m_autonEleToL4Req = true); //It is going from elevator to level 4 in auton.
     }
 
     // use this in autonfactory
     public Command autonEleToScoringPosReq(EleHeight height) {
         if(height == L1) {
-            return autonEleToL1Req();
+            return autonEleToL1Req(); //It is going from elevator to level 1.
         } else if(height == L2) {
-            return autonEleToL2Req();
+            return autonEleToL2Req(); //It is going from elevator to level 2.
         } else if(height == L3) {
-            return autonEleToL3Req();
+            return autonEleToL3Req(); //It is going from elevator to level 3.
         } else if(height == L4) {
-            return autonEleToL4Req();
+            return autonEleToL4Req(); //It is going from elevator to level 4.
         } else {
             return Commands.print("invalid height for auton score req. wanted " + height);
         }
     }
 
     public Command autonPreloadReq() {
-        return (changeStateCmd(State.INTOOK));
+        return (changeStateCmd(State.INTOOK)); //It is going to the intook state in auton.
     }
 
     public Command autonScoreReq() {
         return Commands.sequence(
             Commands.print("score"),
-            Commands.runOnce(() -> m_autonScoreReq = true)
+            Commands.runOnce(() -> m_autonScoreReq = true) //It is going to scoring.
         );
     }
 
     /* to be used in sim */
     public Command simIntook() {
-        return Commands.runOnce(() -> m_simIntook = true);
+        return Commands.runOnce(() -> m_simIntook = true); //It is going to the intook in sim.
     }
 
     public Command simScored() {
-        return Commands.runOnce(() -> m_simScored = true);
+        return Commands.runOnce(() -> m_simScored = true); //It is going to the scored in sim.
     }
 
     /* rumblin' */
@@ -558,7 +563,7 @@ public class Superstructure {
         return Commands.startEnd(
            () -> m_driverRumbler.accept(intensity),
            () -> m_driverRumbler.accept(0)
-        ).withTimeout(secs);
+        ).withTimeout(secs); // It shakes the controller for a little bit.
     }
 
     /* loggin' */
@@ -574,10 +579,10 @@ public class Superstructure {
         log_teleopToHPReq.accept(trg_teleopEleToHPReq);
         log_teleopScoreReq.accept(trg_teleopScoreReq);
 
-        log_eleToL1Req.accept(trg_teleopL1Req);
-        log_eleToL2Req.accept(trg_teleopL2Req);
-        log_eleToL3Req.accept(trg_teleopL3Req);
-        log_eleToL4Req.accept(trg_teleopL4Req);
+        log_eleToL1Req.accept(trg_teleopL1Req); //It is accepting the request to go to level 1.
+        log_eleToL2Req.accept(trg_teleopL2Req); //It is accepting the request to go to level 2.
+        log_eleToL3Req.accept(trg_teleopL3Req); //It is accepting the request to go to level 3.
+        log_eleToL4Req.accept(trg_teleopL4Req); //It is accepting the request to go to level 4.
 
         log_algaeRemovalButton.accept(trg_algaeRemovalL2Req.or(trg_algaeRemovalL3Req));
     }
@@ -585,17 +590,17 @@ public class Superstructure {
     public void logStateChangeReqs() {
         // TODO: readd logging back in
 
-        log_eleAtSetpt.accept(transTrg_eleNearSetpt);
-        log_topSensor.accept(transTrg_topSensor);
-        log_botSensor.accept(transTrg_botSensor);
+        log_eleAtSetpt.accept(transTrg_eleNearSetpt); //It is accepting to go to setpoint.
+        log_topSensor.accept(transTrg_topSensor); //It is accepting the top sensor.
+        log_botSensor.accept(transTrg_botSensor); //It is accepting the bottom sensor.
 
         log_hasCoral.accept(trg_hasCoral);
         log_scoringReq.accept(trg_teleopScoreReq.or(trg_autonScoreReq));
     }
 
     public void logSimThings() {
-        log_simIntook.accept(m_simIntook);
-        log_simScored.accept(m_simScored);
+        log_simIntook.accept(m_simIntook); //It is accepting the intook in sim.
+        log_simScored.accept(m_simScored); //It is accepting the scored in sim.
     }
 
     public void periodic() {
@@ -610,28 +615,28 @@ public class Superstructure {
     }
 
     public enum State {
-        IDLE(0, "idle"),
-        ELE_TO_HP(1, "ele to intake"),
-        INTAKING(2, "intaking"),
-        SLOW_INTAKE(3, "slow intake"),
-        INTOOK(4, "intook"),
-        ELE_TO_L1(5.1, "ele to L1"),
-        ELE_TO_L2(5.2, "ele to L2"),
-        ELE_TO_L3(5.3, "ele to L3"),
-        ELE_TO_L4(5.4, "ele to L4"),
-        SCORE_READY(6, "score ready"),
-        SCORING(7, "scoring"),
-        SCORED(8, "scored"),
+        IDLE(0, "idle"), // The bot is idle.
+        ELE_TO_HP(1, "ele to intake"), //The is where the bot moves the elevator to intake.
+        INTAKING(2, "intaking"), //The bot is taking in coral.
+        SLOW_INTAKE(3, "slow intake"), //The bot is taking the coral in slowly.
+        INTOOK(4, "intook"), //The bot has taken in the coral.
+        ELE_TO_L1(5.1, "ele to L1"), //The bot is moving the elevator to level 1.
+        ELE_TO_L2(5.2, "ele to L2"), //The bot is moving the elevator to level 2.
+        ELE_TO_L3(5.3, "ele to L3"), //The bot is moving the elevator to level 3.
+        ELE_TO_L4(5.4, "ele to L4"), //The bot is moving the elevator to level 4.
+        SCORE_READY(6, "score ready"), //The bot is ready to score the coral.
+        SCORING(7, "scoring"), //The bot is scoring.
+        SCORED(8, "scored"), //The bot has scored.
         
-        ALGAE_FINGER_L2(9.2, "algae finger"),
-        ALGAE_FINGER_L3(9.3, "algae finger"),
+        ALGAE_FINGER_L2(9.2, "algae finger"), //The bot is removing algae
+        ALGAE_FINGER_L3(9.3, "algae finger"), //The bot is removing algae
 
-        ELE_TO_CLIMB(10, "ele to climb"),
-        CLIMB_READY(11, "climb ready"),
-        CLIMBING(12, "climbing"),
-        CLIMBED(13, "climbed");
+        ELE_TO_CLIMB(10, "ele to climb"), //The bot is moving the elevator.
+        CLIMB_READY(11, "climb ready"), //The bot is ready to climb.
+        CLIMBING(12, "climbing"), //The bot is climbing.
+        CLIMBED(13, "climbed"); //The bot has climbed.
 
-        public final double idx;
+        public final double idx; 
         public final String name;
   
         private State(double index, String _name) {
